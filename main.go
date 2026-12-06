@@ -119,7 +119,6 @@ func main() {
 			appconfig.AWS.SQS.URLs.Jobs.Submit)
 
 		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsStore,
-			appconfig.AWS.SQS.URLs.Jobs.Submit,
 			appconfig.AWS.SQS.Threads,
 			appconfig.AWS.SQS.WaitTimeSecs,
 			appconfig.AWS.SQS.MaxReceiveCount,
