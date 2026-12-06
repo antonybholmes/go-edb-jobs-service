@@ -68,7 +68,7 @@ func main() {
 	}
 
 	// Create the email queue sending emails in addition to handling job submissions
-	emailQueue := awsmail.NewSQSEmailQueue(sqsClient,
+	emailQueue := awsmail.NewSQSMailQueue(sqsClient,
 		appconfig.App.Email.From,
 		appconfig.AWS.SQS.URLs.Mail)
 
