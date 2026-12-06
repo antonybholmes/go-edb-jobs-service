@@ -70,7 +70,7 @@ func main() {
 	// Create the email queue sending emails in addition to handling job submissions
 	emailQueue := awsmail.NewSQSEmailQueue(sqsClient,
 		appconfig.App.Email.From,
-		appconfig.AWS.SQS.QueueURLs.Email)
+		appconfig.AWS.SQS.URLs.Mail)
 
 	s3Client := s3.NewFromConfig(awsCfg)
 
@@ -81,11 +81,11 @@ func main() {
 	s3JobStore := awsjobs.NewS3JobStore(s3Store)
 
 	// For notifying the job processing queue of new submissions.
-	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Submit)
+	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Submit)
 
 	workerQueues := map[jobs.JobType]*awsjobs.SQSJobQueue{
-		jobs.JobTypeTest:   awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Workers.Test),
-		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.QueueURLs.Jobs.Workers.Crispr),
+		jobs.JobTypeTest:   awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Workers.Test),
+		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Workers.Crispr),
 	}
 
 	dbStore := dbjobs.NewPostgresStore(pool)
@@ -117,7 +117,7 @@ func main() {
 	wg.Go(func() {
 
 		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsClient,
-			appconfig.AWS.SQS.QueueURLs.Jobs.Submit,
+			appconfig.AWS.SQS.URLs.Jobs.Submit,
 			appconfig.AWS.SQS.Threads,
 			appconfig.AWS.SQS.WaitTimeSecs,
 			appconfig.AWS.SQS.MaxReceiveCount,

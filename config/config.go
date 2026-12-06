@@ -27,16 +27,16 @@ type AppConfig struct {
 		} `yaml:"s3"`
 
 		SQS struct {
-			QueueURLs struct {
-				Email string `yaml:"-"`
-				Jobs  struct {
-					Submit  string `yaml:"-"`
+			URLs struct {
+				Mail string `yaml:"mail"`
+				Jobs struct {
+					Submit  string `yaml:"submit"`
 					Workers struct {
-						Test   string `yaml:"-"`
-						Crispr string `yaml:"-"`
-					} `yaml:"-"`
-				} `yaml:"-"`
-			} `yaml:"-"`
+						Test   string `yaml:"test"`
+						Crispr string `yaml:"crispr"`
+					} `yaml:"workers"`
+				} `yaml:"jobs"`
+			} `yaml:"urls"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
 			MaxReceiveCount int `yaml:"maxReceiveCount"`
@@ -109,11 +109,6 @@ func Load() *AppConfig {
 	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
 
 	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
-
-	cfg.AWS.SQS.QueueURLs.Jobs.Submit = env.EnvOrMust("AWS_SQS_JOBS_SUBMIT_URL", cfg.AWS.SQS.QueueURLs.Jobs.Submit)
-	cfg.AWS.SQS.QueueURLs.Jobs.Workers.Test = env.EnvOrMust("AWS_SQS_JOBS_TEST_WORKER_URL", cfg.AWS.SQS.QueueURLs.Jobs.Workers.Test)
-	cfg.AWS.SQS.QueueURLs.Jobs.Workers.Crispr = env.EnvOrMust("AWS_SQS_JOBS_CRISPR_WORKER_URL", cfg.AWS.SQS.QueueURLs.Jobs.Workers.Crispr)
-	cfg.AWS.SQS.QueueURLs.Email = env.EnvOrMust("AWS_SQS_EMAIL_URL", cfg.AWS.SQS.QueueURLs.Email)
 
 	//
 	// Load EC keys
