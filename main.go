@@ -115,8 +115,10 @@ func main() {
 
 	// Monitor  job status queue
 	wg.Go(func() {
+		sqsStore := awsweb.NewSQSStore(sqsClient,
+			appconfig.AWS.SQS.URLs.Jobs.Submit)
 
-		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsClient,
+		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.URLs.Jobs.Submit,
 			appconfig.AWS.SQS.Threads,
 			appconfig.AWS.SQS.WaitTimeSecs,
