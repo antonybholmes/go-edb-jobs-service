@@ -1,13 +1,15 @@
 package config
 
 import (
+	"context"
 	"crypto"
 	"os"
 
 	"github.com/antonybholmes/go-sys"
-	"github.com/antonybholmes/go-sys/auth"
-	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-sys/log"
+	awsauth "github.com/antonybholmes/go-web/auth/aws"
+	"github.com/antonybholmes/go-web/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 
 	"go.yaml.in/yaml/v4"
 )
@@ -91,7 +93,7 @@ const (
 	ConfigFile = "config.yaml"
 )
 
-func Load() *AppConfig {
+func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	data, err := os.ReadFile(ConfigFile)
 
 	if err != nil {
@@ -108,13 +110,30 @@ func Load() *AppConfig {
 
 	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
 
-	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
+	//cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
+
+	ssmDbStore := aws.NewSSMStore(ssmClient, "/edb-db-server")
+
+	ssmDbSettingsStore := aws.NewSSMSettingsStore(ssmDbStore)
+
+	cfg.App.DatabaseURL, err = ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
+	//os.Getenv("JOBS_DATABASE_URL")
+	if err != nil {
+		log.Fatal().Msgf("failed to get jobs database URL from SSM: %v", err)
+	}
 
 	//
 	// Load EC keys
 	//
+	ssmEdbStore := aws.NewSSMStore(ssmClient, "/edb-server")
+	ssmKeyStore := awsauth.NewSSMKeyStore(ssmEdbStore)
 
-	cfg.Auth.Keys.JwtES256PublicKey, err = auth.LoadPublicPEM("jwt.es256.public.pem")
+	key, err := ssmKeyStore.CurrrentKey(ctx)
+	if err != nil {
+		log.Fatal().Msgf("load keys: %v", err)
+	}
+
+	cfg.Auth.Keys.JwtES256PublicKey = key.PublicKey
 	if err != nil {
 		log.Fatal().Msgf("%s", err)
 	}

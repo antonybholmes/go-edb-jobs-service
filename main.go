@@ -29,6 +29,7 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -36,15 +37,18 @@ import (
 func main() {
 	env.Load()
 
-	appconfig := config.Load()
-
-	log.SetAppName(config.AppName)
 	ctx := context.Background()
 
 	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
 	if err != nil {
 		log.Fatal().Msgf("load AWS configuration: %v", err)
 	}
+
+	ssmClient := ssm.NewFromConfig(awsCfg)
+
+	appconfig := config.Load(ctx, ssmClient)
+
+	log.SetAppName(config.AppName)
 
 	sqsClient := sqs.NewFromConfig(awsCfg)
 
