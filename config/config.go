@@ -3,7 +3,6 @@ package config
 import (
 	"crypto"
 	"os"
-	"sync"
 
 	"github.com/antonybholmes/go-sys"
 	"github.com/antonybholmes/go-sys/auth"
@@ -21,17 +20,12 @@ type AppConfig struct {
 	} `yaml:"-"`
 	AWS struct {
 		S3 struct {
-			Buckets struct {
-				Jobs string `yaml:"-"`
-			} `yaml:"-"`
-			Folder string `yaml:"folder"`
+			Bucket struct {
+				Name   string `yaml:"name"`
+				Region string `yaml:"region"`
+			} `yaml:"bucket"`
 		} `yaml:"s3"`
-		CloudFront struct {
-			Jobs struct {
-				PrivateRSAKey crypto.Signer `yaml:"-"`
-				KeyPairID     string        `yaml:"-"`
-			}
-		} `yaml:"-"`
+
 		SQS struct {
 			QueueURLs struct {
 				Email string `yaml:"-"`
@@ -63,9 +57,7 @@ type AppConfig struct {
 	Files struct {
 		TmpDir string `yaml:"tmp"`
 	} `yaml:"files"`
-	Jobs struct {
-		Domain string `yaml:"domain"`
-	} `yaml:"jobs"`
+
 	App struct {
 		URL         string `yaml:"url"`
 		Domain      string `yaml:"domain"`
@@ -93,15 +85,10 @@ type AppConfig struct {
 }
 
 const (
-	Name       = "Experiments Job Server"
-	AppName    = "edb-job-server"
+	Name       = "Experiments Jobs Service"
+	AppName    = "edb-jobs-service"
 	Copyright  = "Copyright (C) 2026 Antony Holmes"
 	ConfigFile = "config.yaml"
-)
-
-var (
-	cfg  *AppConfig
-	once sync.Once
 )
 
 func Load() *AppConfig {
@@ -122,24 +109,17 @@ func Load() *AppConfig {
 	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
 
 	cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
-	cfg.AWS.S3.Buckets.Jobs = env.EnvOrMust("AWS_S3_JOBS_BUCKET", cfg.AWS.S3.Buckets.Jobs)
+
 	cfg.AWS.SQS.QueueURLs.Jobs.Submit = env.EnvOrMust("AWS_SQS_JOBS_SUBMIT_URL", cfg.AWS.SQS.QueueURLs.Jobs.Submit)
 	cfg.AWS.SQS.QueueURLs.Jobs.Workers.Test = env.EnvOrMust("AWS_SQS_JOBS_TEST_WORKER_URL", cfg.AWS.SQS.QueueURLs.Jobs.Workers.Test)
 	cfg.AWS.SQS.QueueURLs.Jobs.Workers.Crispr = env.EnvOrMust("AWS_SQS_JOBS_CRISPR_WORKER_URL", cfg.AWS.SQS.QueueURLs.Jobs.Workers.Crispr)
 	cfg.AWS.SQS.QueueURLs.Email = env.EnvOrMust("AWS_SQS_EMAIL_URL", cfg.AWS.SQS.QueueURLs.Email)
-
-	cfg.AWS.CloudFront.Jobs.KeyPairID = env.EnvOrMust("AWS_CLOUDFRONT_JOBS_KEY_PAIR_ID", cfg.AWS.CloudFront.Jobs.KeyPairID)
 
 	//
 	// Load EC keys
 	//
 
 	cfg.Auth.Keys.JwtES256PublicKey, err = auth.LoadPublicPEM("jwt.es256.public.pem")
-	if err != nil {
-		log.Fatal().Msgf("%s", err)
-	}
-
-	cfg.AWS.CloudFront.Jobs.PrivateRSAKey, err = auth.LoadPrivatePEM("cloudfront.rsa.private.pem")
 	if err != nil {
 		log.Fatal().Msgf("%s", err)
 	}

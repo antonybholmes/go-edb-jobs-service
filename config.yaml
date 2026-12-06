@@ -43,13 +43,14 @@ cors:
 
 aws:
   s3:
-    folder: "jobs/"
+    bucket:
+      name: edb.rdf-lab.org
+      region: us-east-1
   sqs:
     threads: 5
     waitTimeSecs: 10
     maxReceiveCount: 5
-jobs:
-  domain: https://jobs.rdf-lab.org
+
 outbox:
   duration: 10
 files:

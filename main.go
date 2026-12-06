@@ -75,7 +75,7 @@ func main() {
 	s3Client := s3.NewFromConfig(awsCfg)
 
 	// Create the S3 store for job file uploads.
-	s3Store := awsweb.NewS3Store(s3Client, appconfig.AWS.S3.Buckets.Jobs)
+	s3Store := awsweb.NewS3Store(s3Client, appconfig.AWS.S3.Bucket.Name)
 
 	// For storing job specific data
 	s3JobStore := awsjobs.NewS3JobStore(s3Store)
@@ -173,13 +173,13 @@ func runGin(
 	router.SetTrustedProxies(appconfig.App.TrustedProxies)
 
 	//router.Use(cors.New(corsConfig))                       // Check CORS first
-	router.Use(middleware.ErrorHandlerMiddleware()) // Handle errors early
-	router.Use(middleware.LoggingMiddleware())      // Log relevant requests only
+	router.Use(webmiddleware.ErrorHandlerMiddleware()) // Handle errors early
+	router.Use(middleware.LoggingMiddleware())         // Log relevant requests only
 	//outer.Use(otelgin.Middleware("edb-server"))           // Trace valid requests
 	//router.Use(sessions.Sessions(cfg.Session.Name, store)) // Load sessions for routes that need them
 	router.Use(gin.Recovery())
 
-	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsES256Parser(appconfig.Auth.Keys.JwtES256PublicKey))
+	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
 
 	jwtIsAccessTokenMiddleware := middleware.JWTIsSpecificTokenTypeMiddleware(token.TokenTypeAccess, claimsParser)
 
@@ -212,7 +212,7 @@ func runGin(
 	jobHandler := jobforms.NewSubmitJobHandler("test",
 		jobSender,
 		s3JobStore,
-		appconfig.AWS.S3.Buckets.Jobs,
+		appconfig.AWS.S3.Bucket.Name,
 		int64(appconfig.App.MaxBodyBytes),
 	)
 
