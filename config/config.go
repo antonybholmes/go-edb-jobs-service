@@ -116,7 +116,7 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	ssmDbSettingsStore := aws.NewSSMSettingsStore(ssmDbStore)
 
-	cfg.App.DatabaseURL, err = ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
+	cfg.App.DatabaseURL, err = ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/edb/url") //ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
 	//os.Getenv("JOBS_DATABASE_URL")
 	if err != nil {
 		log.Fatal().Msgf("failed to get jobs database URL from SSM: %v", err)

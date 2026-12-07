@@ -8,10 +8,10 @@ import (
 
 	"github.com/antonybholmes/go-edb-jobs-service/config"
 	"github.com/antonybholmes/go-jobs"
-	"github.com/antonybholmes/go-jobs/handlers"
-
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	jobforms "github.com/antonybholmes/go-jobs/forms"
+	"github.com/antonybholmes/go-jobs/handlers"
+	s3db "github.com/antonybholmes/go-users/db/s3"
 	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
@@ -92,7 +92,8 @@ func main() {
 		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Workers.Crispr),
 	}
 
-	dbStore := dbjobs.NewPostgresStore(pool)
+	userS3DBStore := s3db.NewUserS3DBStore(pool)
+	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
 
