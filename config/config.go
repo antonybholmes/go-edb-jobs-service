@@ -26,7 +26,7 @@ type AppConfig struct {
 		} `yaml:"-"`
 		SQS struct {
 			URLs struct {
-				Mail string `yaml:"mail"`
+				Mail string `yaml:"-"`
 				Dev  struct {
 					Jobs struct {
 						Submit  string `yaml:"submit"`
@@ -123,20 +123,17 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	ssmDbSettingsStore := aws.NewSSMSettingsStore(ssmDbStore)
 
-	cfg.App.DatabaseURL, err = ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/edb/url") //ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
-	//os.Getenv("JOBS_DATABASE_URL")
-	if err != nil {
-		log.Fatal().Msgf("failed to get jobs database URL from SSM: %v", err)
-	}
+	cfg.App.DatabaseURL = ssmDbSettingsStore.GetSecureAutoSetting(ctx, "/databases/edb/url") //ssmDbSettingsStore.GetAutoSecureSetting(ctx, "/databases/jobs/url")
 
 	ssmJobsStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
 	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
 
-	err = ssmSettingsStore.GetJsonSetting(ctx, "/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
-	if err != nil {
-		log.Fatal().Msgf("failed to get S3 bucket from SSM: %v", err)
-		os.Exit(1)
-	}
+	ssmSettingsStore.GetJsonSetting(ctx, "/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
+
+	ssmMailStore := aws.NewSSMStore(ssmClient, "/edb-mail-service")
+	ssmMailSettingsStore := aws.NewSSMSettingsStore(ssmMailStore)
+
+	cfg.AWS.SQS.URLs.Mail = ssmMailSettingsStore.GetSecureAutoSetting(ctx, "/aws/sqs/urls/mail")
 
 	//
 	// Load EC keys
@@ -144,10 +141,7 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	ssmEdbStore := aws.NewSSMStore(ssmClient, "/edb-server")
 	ssmKeyStore := awsauth.NewSSMKeyStore(ssmEdbStore)
 
-	key, err := ssmKeyStore.CurrrentKey(ctx)
-	if err != nil {
-		log.Fatal().Msgf("load keys: %v", err)
-	}
+	key := ssmKeyStore.CurrrentKey(ctx)
 
 	cfg.Auth.Keys.JwtES256PublicKey = key.PublicKey
 	if err != nil {
