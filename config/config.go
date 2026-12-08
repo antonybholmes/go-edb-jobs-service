@@ -22,22 +22,29 @@ type AppConfig struct {
 	} `yaml:"-"`
 	AWS struct {
 		S3 struct {
-			Bucket struct {
-				Name   string `yaml:"name"`
-				Region string `yaml:"region"`
-			} `yaml:"bucket"`
-		} `yaml:"s3"`
-
+			Bucket aws.S3Bucket `yaml:"-"`
+		} `yaml:"-"`
 		SQS struct {
 			URLs struct {
 				Mail string `yaml:"mail"`
-				Jobs struct {
-					Submit  string `yaml:"submit"`
-					Workers struct {
-						Test   string `yaml:"test"`
-						Crispr string `yaml:"crispr"`
-					} `yaml:"workers"`
-				} `yaml:"jobs"`
+				Dev  struct {
+					Jobs struct {
+						Submit  string `yaml:"submit"`
+						Workers struct {
+							Test   string `yaml:"test"`
+							Crispr string `yaml:"crispr"`
+						} `yaml:"workers"`
+					} `yaml:"jobs"`
+				} `yaml:"dev"`
+				Prod struct {
+					Jobs struct {
+						Submit  string `yaml:"submit"`
+						Workers struct {
+							Test   string `yaml:"test"`
+							Crispr string `yaml:"crispr"`
+						} `yaml:"workers"`
+					} `yaml:"jobs"`
+				} `yaml:"prod"`
 			} `yaml:"urls"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
@@ -120,6 +127,15 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	//os.Getenv("JOBS_DATABASE_URL")
 	if err != nil {
 		log.Fatal().Msgf("failed to get jobs database URL from SSM: %v", err)
+	}
+
+	ssmJobsStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
+	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
+
+	err = ssmSettingsStore.GetJsonSetting(ctx, "/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
+	if err != nil {
+		log.Fatal().Msgf("failed to get S3 bucket from SSM: %v", err)
+		os.Exit(1)
 	}
 
 	//

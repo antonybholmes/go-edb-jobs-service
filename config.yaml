@@ -42,18 +42,21 @@ cors:
   maxAge: 43200
 
 aws:
-  s3:
-    bucket:
-      name: edb.rdf-lab.org
-      region: us-east-1
   sqs:
     urls:
       mail: https://sqs.us-east-1.amazonaws.com/117630446508/edb-mail-service
-      jobs:
-        submit: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-service
-        workers:
-          test: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-test-worker
-          crispr: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-crispr-worker
+      dev:
+        jobs:
+          submit: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-service-test
+          workers:
+            test: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-test-worker-test
+            crispr: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-crispr-worker-test
+      prod:
+        jobs:
+          submit: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-service
+          workers:
+            test: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-test-worker
+            crispr: https://sqs.us-east-1.amazonaws.com/117630446508/edb-jobs-crispr-worker
     threads: 5
     waitTimeSecs: 10
     maxReceiveCount: 5

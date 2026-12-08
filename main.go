@@ -11,7 +11,7 @@ import (
 	dbjobs "github.com/antonybholmes/go-jobs/db"
 	jobforms "github.com/antonybholmes/go-jobs/forms"
 	"github.com/antonybholmes/go-jobs/handlers"
-	s3db "github.com/antonybholmes/go-users/db/s3"
+	awsdb "github.com/antonybholmes/go-users/db/aws"
 	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
@@ -80,7 +80,7 @@ func main() {
 	s3Client := s3.NewFromConfig(awsCfg)
 
 	// Create the S3 store for job file uploads.
-	s3Store := awsweb.NewS3Store(s3Client, appconfig.AWS.S3.Bucket.Name)
+	s3Store := awsweb.NewS3Store(s3Client, &appconfig.AWS.S3.Bucket)
 
 	// For storing job specific data
 
@@ -89,14 +89,19 @@ func main() {
 	s3JobStore := awsjobs.NewS3JobStore(s3ObjectStore)
 
 	// For notifying the job processing queue of new submissions.
-	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Submit)
+	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient,
+		env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Submit, appconfig.AWS.SQS.URLs.Dev.Jobs.Submit))
 
 	workerQueues := map[jobs.JobType]*awsjobs.SQSJobQueue{
-		jobs.JobTypeTest:   awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Workers.Test),
-		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient, appconfig.AWS.SQS.URLs.Jobs.Workers.Crispr),
+		jobs.JobTypeTest: awsjobs.NewSQSJobQueue(sqsClient,
+			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Workers.Test,
+				appconfig.AWS.SQS.URLs.Dev.Jobs.Workers.Test)),
+		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient,
+			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Workers.Crispr,
+				appconfig.AWS.SQS.URLs.Dev.Jobs.Workers.Crispr)),
 	}
 
-	userS3DBStore := s3db.NewUserS3DBStore(pool)
+	userS3DBStore := awsdb.NewUserS3DBStore(pool, &appconfig.AWS.S3.Bucket)
 	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
@@ -125,7 +130,7 @@ func main() {
 	// Monitor  job status queue
 	wg.Go(func() {
 		sqsStore := awsweb.NewSQSStore(sqsClient,
-			appconfig.AWS.SQS.URLs.Jobs.Submit)
+			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Submit, appconfig.AWS.SQS.URLs.Dev.Jobs.Submit))
 
 		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.Threads,
@@ -222,7 +227,7 @@ func runGin(
 	jobHandler := jobforms.NewSubmitJobHandler("test",
 		jobSender,
 		s3JobStore,
-		appconfig.AWS.S3.Bucket.Name,
+		&appconfig.AWS.S3.Bucket,
 		int64(appconfig.App.MaxBodyBytes),
 	)
 
