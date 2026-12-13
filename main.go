@@ -84,7 +84,7 @@ func main() {
 
 	// For storing job specific data
 
-	s3ObjectStore := userfiles.NewS3ObjectStore(s3Store, "jobs")
+	s3ObjectStore := userfiles.NewUserFileS3ObjectStore(s3Store, "jobs")
 
 	s3JobStore := awsjobs.NewS3JobStore(s3ObjectStore)
 
@@ -188,12 +188,13 @@ func runGin(
 	router := gin.New()
 	router.SetTrustedProxies(appconfig.App.TrustedProxies)
 
+	router.Use(gin.Recovery())
+
 	//router.Use(cors.New(corsConfig))                       // Check CORS first
 	router.Use(webmiddleware.ErrorHandlerMiddleware()) // Handle errors early
-	router.Use(middleware.LoggingMiddleware())         // Log relevant requests only
+	router.Use(webmiddleware.LoggingMiddleware())      // Log relevant requests only
 	//outer.Use(otelgin.Middleware("edb-server"))           // Trace valid requests
 	//router.Use(sessions.Sessions(cfg.Session.Name, store)) // Load sessions for routes that need them
-	router.Use(gin.Recovery())
 
 	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
 
