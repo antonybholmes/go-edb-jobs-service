@@ -95,7 +95,7 @@ func main() {
 
 	// For notifying the job processing queue of new submissions.
 	submitJobQueue := awsjobs.NewSQSJobQueue(sqsClient,
-		env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Submit, appconfig.AWS.SQS.URLs.Dev.Jobs.Submit))
+		appconfig.AWS.SQS.URLs.Jobs.Submit)
 
 	workerQueues := map[jobs.JobType]*awsjobs.SQSJobQueue{
 		jobs.JobTypeTest: awsjobs.NewSQSJobQueue(sqsClient,
@@ -133,10 +133,10 @@ func main() {
 	// 	submitJobConsumer.ConsumeJobs(ctx)
 	// })
 
-	// Monitor  job status queue
+	// Monitor job status queue
 	wg.Go(func() {
 		sqsStore := awsweb.NewSQSStore(sqsClient,
-			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Submit, appconfig.AWS.SQS.URLs.Dev.Jobs.Submit))
+			appconfig.AWS.SQS.URLs.Jobs.Submit)
 
 		submitSQSConsumer, err := awsweb.NewSQSConsumer(sqsStore,
 			appconfig.AWS.SQS.Threads,

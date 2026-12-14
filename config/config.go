@@ -27,9 +27,12 @@ type AppConfig struct {
 		SQS struct {
 			URLs struct {
 				Mail string `yaml:"-"`
-				Dev  struct {
+				Jobs struct {
+					Submit string `yaml:"-"`
+				} `yaml:"-"`
+				Submit string `yaml:"-"`
+				Dev    struct {
 					Jobs struct {
-						Submit  string `yaml:"submit"`
 						Workers struct {
 							Test   string `yaml:"test"`
 							Crispr string `yaml:"crispr"`
@@ -38,7 +41,6 @@ type AppConfig struct {
 				} `yaml:"dev"`
 				Prod struct {
 					Jobs struct {
-						Submit  string `yaml:"submit"`
 						Workers struct {
 							Test   string `yaml:"test"`
 							Crispr string `yaml:"crispr"`
@@ -128,12 +130,13 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	ssmJobsStore := aws.NewSSMStore(ssmClient, "/edb-jobs-service")
 	ssmSettingsStore := aws.NewSSMSettingsStore(ssmJobsStore)
 
-	ssmSettingsStore.GetJsonSetting(ctx, "/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
+	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
+	cfg.AWS.SQS.URLs.Jobs.Submit = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/submit")
 
 	ssmMailStore := aws.NewSSMStore(ssmClient, "/edb-mail-service")
 	ssmMailSettingsStore := aws.NewSSMSettingsStore(ssmMailStore)
 
-	cfg.AWS.SQS.URLs.Mail = ssmMailSettingsStore.GetSecureAutoSetting(ctx, "/aws/sqs/urls/mail")
+	cfg.AWS.SQS.URLs.Mail = ssmMailSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/mail")
 
 	//
 	// Load EC keys
