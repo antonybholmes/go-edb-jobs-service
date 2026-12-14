@@ -9,8 +9,8 @@ import (
 	"github.com/antonybholmes/go-edb-jobs-service/config"
 	"github.com/antonybholmes/go-jobs"
 	dbjobs "github.com/antonybholmes/go-jobs/db"
-	jobforms "github.com/antonybholmes/go-jobs/forms"
 	"github.com/antonybholmes/go-jobs/handlers"
+	jobhandlers "github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
 	userdb "github.com/antonybholmes/go-users/db"
 	awsdb "github.com/antonybholmes/go-users/db/aws"
@@ -226,7 +226,7 @@ func runGin(
 	testJobRoute := jobRoutes.Group("/test")
 
 	// Handle job submissions for test jobs
-	jobHandler := jobforms.NewSubmitJobHandler("test",
+	jobHandler := jobhandlers.NewSubmitJobHandler("test",
 		jobSender,
 		s3JobStore,
 		&appconfig.AWS.S3.Bucket,
