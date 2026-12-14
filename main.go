@@ -33,6 +33,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	// Importing this package sets GOMEMLIMIT automatically from the cgroup memory limit.
+	// By default, it sets GOMEMLIMIT to 90% of the cgroup memory limit.
+	// Set the AUTOMEMLIMIT environment variable to a ratio in (0.0, 1.0], or "off".
+	_ "github.com/KimMachineGun/automemlimit"
 )
 
 func main() {
