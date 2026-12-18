@@ -22,12 +22,15 @@ import (
 
 	"sync"
 
+	webforms "github.com/antonybholmes/go-web/forms"
+
 	awsjobs "github.com/antonybholmes/go-jobs/aws"
 	"github.com/antonybholmes/go-sys/env"
 	"github.com/antonybholmes/go-sys/log"
 	userfiles "github.com/antonybholmes/go-users/files"
 	awsweb "github.com/antonybholmes/go-web/aws"
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
+
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
@@ -79,7 +82,7 @@ func main() {
 
 	// Create the email queue sending emails in addition to handling job submissions
 	emailQueue := awsmail.NewSQSMailQueue(sqsClient,
-		appconfig.App.Email.From,
+		webforms.MustParseEmailAddress(appconfig.App.Email.From),
 		appconfig.AWS.SQS.URLs.Mail)
 
 	s3Client := s3.NewFromConfig(awsCfg)
