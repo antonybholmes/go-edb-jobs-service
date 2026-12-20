@@ -12,10 +12,9 @@ import (
 	"github.com/antonybholmes/go-jobs/handlers"
 	jobhandlers "github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
-	userdb "github.com/antonybholmes/go-users/db"
-	awsdb "github.com/antonybholmes/go-users/db/aws"
+	"github.com/antonybholmes/go-users"
+
 	"github.com/antonybholmes/go-users/middleware"
-	"github.com/antonybholmes/go-users/token"
 	"github.com/antonybholmes/go-web"
 	webmiddleware "github.com/antonybholmes/go-web/middleware"
 	"github.com/gin-gonic/gin"
@@ -109,8 +108,8 @@ func main() {
 				appconfig.AWS.SQS.URLs.Dev.Jobs.Workers.Crispr)),
 	}
 
-	userFileDBStore := userdb.NewUserFileDBStore(pool)
-	userS3DBStore := awsdb.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
+	userFileDBStore := userfiles.NewUserFileDBStore(pool)
+	userS3DBStore := userfiles.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
 	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
 
 	runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
@@ -206,7 +205,7 @@ func runGin(
 
 	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
 
-	jwtIsAccessTokenMiddleware := middleware.JWTIsSpecificTokenTypeMiddleware(token.TokenTypeAccess, claimsParser)
+	jwtIsAccessTokenMiddleware := middleware.JWTIsSpecificTokenTypeMiddleware(users.TokenTypeAccess, claimsParser)
 
 	v1Routes := router.Group("/v1")
 
