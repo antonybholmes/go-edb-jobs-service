@@ -114,26 +114,7 @@ func main() {
 
 	runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
 
-	// cloudFrontStore := awsweb.NewCloudFrontStore(
-	// 	appconfig.Jobs.Domain,
-	// 	appconfig.AWS.CloudFront.Jobs.KeyPairID,
-	// 	appconfig.AWS.CloudFront.Jobs.PrivateRSAKey,
-	// )
-
-	// Define all the consumers we need for each queue
-
-	// handlers := map[jobs.JobType]local.JobFunc{
-	// 	jobs.JobTypeCrispr: crispr.ProcessFile,
-	// 	jobs.JobTypeTest:   test.ProcessFile,
-	// }
-
 	var wg sync.WaitGroup
-
-	// Monitor submitted and completed job queues
-	// wg.Go(func() {
-	// 	submitJobConsumer := handlers.NewSubmittedJobConsumer(appconfig, sqsClient, emailQueue, pool)
-	// 	submitJobConsumer.ConsumeJobs(ctx)
-	// })
 
 	// Monitor job status queue
 	wg.Go(func() {
@@ -166,19 +147,6 @@ func main() {
 		relay.Start(ctx)
 	})
 
-	// Monitor run job queue to run jobs
-	// wg.Go(func() {
-	// 	runJobConsumer := NewRunJobConsumer(appconfig,
-	// 		sqsClient,
-	// 		s3Store,
-	// 		s3JobStore,
-	// 		cloudFrontStore,
-	// 		runDbStore,
-	// 		emailQueue,
-	// 		handlers)
-	// 	runJobConsumer.ConsumeJobs(ctx)
-	// })
-
 	runGin(s3JobStore, submitJobQueue, appconfig)
 
 	wg.Wait()
@@ -200,8 +168,6 @@ func runGin(
 	//router.Use(cors.New(corsConfig))                       // Check CORS first
 	router.Use(webmiddleware.ErrorHandlerMiddleware()) // Handle errors early
 	router.Use(webmiddleware.LoggingMiddleware())      // Log relevant requests only
-	//outer.Use(otelgin.Middleware("edb-server"))           // Trace valid requests
-	//router.Use(sessions.Sessions(cfg.Session.Name, store)) // Load sessions for routes that need them
 
 	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
 
