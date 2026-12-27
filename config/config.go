@@ -120,8 +120,8 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
 	cfg.AWS.SQS.URLs.Jobs.Submit = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/submit")
-	cfg.AWS.SQS.URLs.Jobs.Workers.Test = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/test")
-	cfg.AWS.SQS.URLs.Jobs.Workers.Crispr = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/crispr")
+	cfg.AWS.SQS.URLs.Jobs.Workers.Test = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/workers/test")
+	cfg.AWS.SQS.URLs.Jobs.Workers.Crispr = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/workers/crispr")
 
 	ssmMailStore := aws.NewSSMStore(ssmClient, "/edb-mail-service")
 	ssmMailSettingsStore := aws.NewSSMSettingsStore(ssmMailStore)
