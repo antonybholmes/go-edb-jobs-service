@@ -66,10 +66,10 @@ type AppConfig struct {
 		Email       struct {
 			From string `yaml:"from"`
 		} `yaml:"email"`
-		Version         sys.VersionInfo `yaml:"-"`
-		TrustedProxies  []string        `yaml:"trustedProxies"`
-		MaxBodyBytes    int64           `yaml:"maxBodyBytes"`
-		PollIntervalSec int             `yaml:"pollIntervalSeconds"`
+		Version         *sys.VersionInfo `yaml:"-"`
+		TrustedProxies  []string         `yaml:"trustedProxies"`
+		MaxBodyBytes    int64            `yaml:"maxBodyBytes"`
+		PollIntervalSec int              `yaml:"pollIntervalSeconds"`
 	} `yaml:"app"`
 	Cors struct {
 		AllowOrigins     []string `yaml:"allowOrigins"`
@@ -86,7 +86,6 @@ type AppConfig struct {
 const (
 	Name       = "Experiments Jobs Service"
 	AppName    = "edb-jobs-service"
-	Copyright  = "Copyright (C) 2026 Antony Holmes"
 	ConfigFile = "config.yaml"
 )
 
@@ -105,7 +104,9 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 		os.Exit(1)
 	}
 
-	cfg.App.Version = sys.Must(sys.LoadVersionInfo("version.json"))
+	cfg.App.Version = sys.NewVersionInfo(AppName, "Antony Holmes")
+
+	sys.LoadVersionInfo("version.json", cfg.App.Version)
 
 	//cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
 

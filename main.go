@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"net/http"
 	"runtime"
 	"time"
 
@@ -13,7 +12,6 @@ import (
 	jobhandlers "github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
 	"github.com/antonybholmes/go-users"
-
 	"github.com/antonybholmes/go-users/middleware"
 	"github.com/antonybholmes/go-web"
 	webmiddleware "github.com/antonybholmes/go-web/middleware"
@@ -176,20 +174,13 @@ func runGin(
 
 	v1Routes.GET("/about",
 		func(c *gin.Context) {
-			c.JSON(http.StatusOK, web.AboutResp{
-				Name:      config.AppName,
-				Version:   appconfig.App.Version.Version,
-				Build:     appconfig.App.Version.Build,
-				Updated:   appconfig.App.Version.Updated,
-				Copyright: config.Copyright,
-			})
+			web.MakeBasicDataResp(c, appconfig.App.Version)
 		})
 
 	v1Routes.GET("/info",
 		func(c *gin.Context) {
-			web.MakeDataResp(c, "", web.InfoResp{
-				Arch:   runtime.GOARCH,
-				IpAddr: c.ClientIP(),
+			web.MakeBasicDataResp(c, web.InfoResp{
+				Arch: runtime.GOARCH,
 			})
 		})
 
