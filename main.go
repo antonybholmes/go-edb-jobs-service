@@ -101,11 +101,10 @@ func main() {
 
 	workerQueues := map[jobs.JobType]*awsjobs.SQSJobQueue{
 		jobs.JobTypeTest: awsjobs.NewSQSJobQueue(sqsClient,
-			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Workers.Test,
-				appconfig.AWS.SQS.URLs.Dev.Jobs.Workers.Test)),
+			appconfig.AWS.SQS.URLs.Jobs.Workers.Test,
+		),
 		jobs.JobTypeCrispr: awsjobs.NewSQSJobQueue(sqsClient,
-			env.ProdOrDev(appconfig.AWS.SQS.URLs.Prod.Jobs.Workers.Crispr,
-				appconfig.AWS.SQS.URLs.Dev.Jobs.Workers.Crispr)),
+			appconfig.AWS.SQS.URLs.Jobs.Workers.Crispr),
 	}
 
 	userFileDBStore := userfiles.NewUserFileDBStore(pool)

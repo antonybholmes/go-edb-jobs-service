@@ -28,26 +28,14 @@ type AppConfig struct {
 			URLs struct {
 				Mail string `yaml:"-"`
 				Jobs struct {
-					Submit string `yaml:"-"`
+					Submit  string `yaml:"-"`
+					Workers struct {
+						Test   string `yaml:"-"`
+						Crispr string `yaml:"-"`
+					} `yaml:"-"`
 				} `yaml:"-"`
 				Submit string `yaml:"-"`
-				Dev    struct {
-					Jobs struct {
-						Workers struct {
-							Test   string `yaml:"test"`
-							Crispr string `yaml:"crispr"`
-						} `yaml:"workers"`
-					} `yaml:"jobs"`
-				} `yaml:"dev"`
-				Prod struct {
-					Jobs struct {
-						Workers struct {
-							Test   string `yaml:"test"`
-							Crispr string `yaml:"crispr"`
-						} `yaml:"workers"`
-					} `yaml:"jobs"`
-				} `yaml:"prod"`
-			} `yaml:"urls"`
+			} `yaml:"-"`
 			Threads         int `yaml:"threads"`
 			WaitTimeSecs    int `yaml:"waitTimeSecs"`
 			MaxReceiveCount int `yaml:"maxReceiveCount"`
@@ -132,6 +120,8 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	ssmSettingsStore.GetJsonSetting(ctx, "/aws/s3/jobs/bucket", aws.ParameterModeNone, &cfg.AWS.S3.Bucket)
 	cfg.AWS.SQS.URLs.Jobs.Submit = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/submit")
+	cfg.AWS.SQS.URLs.Jobs.Workers.Test = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/test")
+	cfg.AWS.SQS.URLs.Jobs.Workers.Crispr = ssmSettingsStore.GetAutoSetting(ctx, "/aws/sqs/urls/jobs/workers/crispr")
 
 	ssmMailStore := aws.NewSSMStore(ssmClient, "/edb-mail-service")
 	ssmMailSettingsStore := aws.NewSSMSettingsStore(ssmMailStore)
@@ -147,9 +137,6 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	key := ssmKeyStore.CurrrentKey(ctx)
 
 	cfg.Auth.Keys.JwtES256PublicKey = key.PublicKey
-	if err != nil {
-		log.Fatal().Msgf("%s", err)
-	}
 
 	return &cfg
 }

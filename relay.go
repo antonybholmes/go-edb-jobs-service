@@ -46,8 +46,8 @@ func (r *Relay) Start(ctx context.Context) {
 // Flush fetches up to 20 pending outbox rows and sends them one by one.
 func (r *Relay) Flush(ctx context.Context) {
 	log.Debug().Msgf("Flushing outbox...")
-	err := r.db.FlushJobs(ctx)
-	if err != nil {
+
+	if err := r.db.FlushJobs(ctx); err != nil {
 		log.Debug().Msgf("Error flushing outbox: %v", err)
 	}
 }
