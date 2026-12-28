@@ -6,7 +6,7 @@ import (
 	"os"
 
 	"github.com/antonybholmes/go-sys"
-	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-sys/env"
 	awsauth "github.com/antonybholmes/go-web/auth/aws"
 	"github.com/antonybholmes/go-web/aws"
 	"github.com/aws/aws-sdk-go-v2/service/ssm"
@@ -93,22 +93,19 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 	data, err := os.ReadFile(ConfigFile)
 
 	if err != nil {
-		log.Fatal().Msgf("failed to parse config file: %v", err)
+		env.Fatal().Msgf("failed to parse config file: %v", err)
 		os.Exit(1)
 	}
 
 	var cfg AppConfig
 
 	if err := yaml.Load(data, &cfg); err != nil {
-		log.Fatal().Msgf("failed to parse config file: %v", err)
+		env.Fatal().Msgf("failed to parse config file: %v", err)
 		os.Exit(1)
 	}
 
 	cfg.App.Version = sys.NewVersionInfo(AppName, "Antony Holmes")
-
 	sys.LoadVersionInfo("version.json", cfg.App.Version)
-
-	//cfg.App.DatabaseURL = env.EnvOrMust("DATABASE_URL", cfg.App.DatabaseURL)
 
 	ssmDbStore := aws.NewSSMStore(ssmClient, "/edb-db-server")
 
@@ -141,11 +138,3 @@ func Load(ctx context.Context, ssmClient *ssm.Client) *AppConfig {
 
 	return &cfg
 }
-
-// func Instance() *AppConfig {
-// 	once.Do(func() {
-// 		cfg = LoadConfig()
-// 	})
-
-// 	return cfg
-// }

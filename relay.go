@@ -6,7 +6,7 @@ import (
 	"time"
 
 	dbjobs "github.com/antonybholmes/go-jobs/db"
-	"github.com/antonybholmes/go-sys/log"
+	"github.com/antonybholmes/go-sys/env"
 )
 
 type Relay struct {
@@ -24,7 +24,7 @@ func (r *Relay) Start(ctx context.Context) {
 	// 	r.duration = 10 * time.Second
 	// }
 
-	log.Debug().Msgf("Starting outbox relay (every %s)...", r.duration)
+	env.Debug().Msgf("Starting outbox relay (every %s)...", r.duration)
 
 	ticker := time.NewTicker(r.duration)
 	defer ticker.Stop()
@@ -35,7 +35,7 @@ func (r *Relay) Start(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Debug().Msgf("Stopping outbox relay...")
+			env.Debug().Msgf("Stopping outbox relay...")
 			return
 		case <-ticker.C:
 			r.Flush(ctx)
@@ -45,9 +45,9 @@ func (r *Relay) Start(ctx context.Context) {
 
 // Flush fetches up to 20 pending outbox rows and sends them one by one.
 func (r *Relay) Flush(ctx context.Context) {
-	log.Debug().Msgf("Flushing outbox...")
+	env.Debug().Msgf("Flushing outbox...")
 
 	if err := r.db.FlushJobs(ctx); err != nil {
-		log.Debug().Msgf("Error flushing outbox: %v", err)
+		env.Debug().Msgf("Error flushing outbox: %v", err)
 	}
 }
