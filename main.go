@@ -12,9 +12,11 @@ import (
 	jobhandlers "github.com/antonybholmes/go-jobs/handlers"
 	awsmail "github.com/antonybholmes/go-mail/aws"
 	"github.com/antonybholmes/go-users"
-	"github.com/antonybholmes/go-users/middleware"
+	"github.com/antonybholmes/go-users/client"
+	userjwt "github.com/antonybholmes/go-users/jwt"
 	"github.com/antonybholmes/go-web"
 	webmiddleware "github.com/antonybholmes/go-web/middleware"
+
 	"github.com/gin-gonic/gin"
 
 	"sync"
@@ -107,9 +109,9 @@ func main() {
 
 	userFileDBStore := userfiles.NewUserFileDBStore(pool)
 	userS3DBStore := userfiles.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
-	dbStore := dbjobs.NewPostgresStore(userS3DBStore)
+	dbStore := dbjobs.NewPostgresStore(userS3DBStore, nil, workerQueues)
 
-	runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
+	//runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
 
 	var wg sync.WaitGroup
 
@@ -140,7 +142,7 @@ func main() {
 
 	// outbox relay for processing completed jobs
 	wg.Go(func() {
-		relay := NewRelay(runDbStore, time.Duration(appconfig.Outbox.Duration)*time.Second)
+		relay := NewRelay(dbStore, time.Duration(appconfig.Outbox.Duration)*time.Second)
 		relay.Start(ctx)
 	})
 
@@ -166,9 +168,9 @@ func runGin(
 	router.Use(webmiddleware.ErrorHandlerMiddleware()) // Handle errors early
 	router.Use(webmiddleware.LoggingMiddleware())      // Log relevant requests only
 
-	claimsParser := middleware.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
+	claimsParser := userjwt.NewUserJWTParser(webmiddleware.NewJwtClaimsECDSAParser(appconfig.Auth.Keys.JwtES256PublicKey))
 
-	jwtIsAccessTokenMiddleware := middleware.JWTIsSpecificTokenTypeMiddleware(users.TokenTypeAccess, claimsParser)
+	jwtIsAccessTokenMiddleware := userjwt.JWTIsSpecificTokenTypeMiddleware(users.TokenTypeAccess, claimsParser)
 
 	v1Routes := router.Group("/v1")
 
@@ -179,7 +181,7 @@ func runGin(
 
 	v1Routes.GET("/info",
 		func(c *gin.Context) {
-			web.MakeBasicDataResp(c, web.InfoResp{
+			web.MakeBasicDataResp(c, client.InfoResp{
 				Arch: runtime.GOARCH,
 			})
 		})
