@@ -109,7 +109,7 @@ func main() {
 
 	userFileDBStore := userfiles.NewUserFileDBStore(pool)
 	userS3DBStore := userfiles.NewUserS3DBStore(userFileDBStore, &appconfig.AWS.S3.Bucket)
-	dbStore := dbjobs.NewPostgresStore(userS3DBStore, nil, workerQueues)
+	dbStore := dbjobs.NewRunJobDBStore(userS3DBStore, workerQueues)
 
 	//runDbStore := dbjobs.NewPostgresRunStore(dbStore, workerQueues)
 
@@ -137,6 +137,7 @@ func main() {
 			dbStore,
 			submitJobQueue,
 			emailQueue)
+
 		submitJobConsumer.ConsumeJobs(ctx)
 	})
 

@@ -10,11 +10,11 @@ import (
 )
 
 type Relay struct {
-	db       *dbjobs.PostgresJobStore
+	db       *dbjobs.RunJobDBStore
 	duration time.Duration
 }
 
-func NewRelay(db *dbjobs.PostgresJobStore, duration time.Duration) *Relay {
+func NewRelay(db *dbjobs.RunJobDBStore, duration time.Duration) *Relay {
 	return &Relay{db: db, duration: duration}
 }
 
