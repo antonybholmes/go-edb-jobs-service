@@ -68,7 +68,7 @@ type AppConfig struct {
 		} `yaml:"email"`
 		Version         *sys.VersionInfo `yaml:"-"`
 		TrustedProxies  []string         `yaml:"trustedProxies"`
-		MaxBodyBytes    int64            `yaml:"maxBodyBytes"`
+		MaxBodyBytes    int              `yaml:"maxBodyBytes"`
 		PollIntervalSec int              `yaml:"pollIntervalSeconds"`
 	} `yaml:"app"`
 	Cors struct {

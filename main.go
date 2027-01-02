@@ -196,7 +196,7 @@ func runGin(
 		jobSender,
 		s3JobStore,
 		&appconfig.AWS.S3.Bucket,
-		int64(appconfig.App.MaxBodyBytes),
+		appconfig.App.MaxBodyBytes,
 	)
 
 	testJobRoute.POST("/submit", jobHandler.SubmitJobHandler)
